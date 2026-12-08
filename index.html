@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Shopping & Meals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Bricolage Grotesque"', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            paper: '#FAF8F5',
+            sand: '#F2EFE9',
+            ink: '#18181B',
+            olive: '#1E3A2F',
+            ochre: '#B45309',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #18181B;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+
+<body class="bg-paper text-ink pb-44 font-sans antialiased selection:bg-olive selection:text-paper">
+
+  <!-- Sticky Editorial Header -->
+  <header class="sticky top-0 z-10 bg-paper/95 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-lg mx-auto">
+      <div class="flex justify-between items-center px-4 py-3 gap-2">
+        <!-- Minimal Segmented Switcher -->
+        <div class="flex items-center bg-sand p-0.5 rounded-full border border-stone-200/70 shrink-0">
+          <button id="mode-list-btn" type="button" onclick="switchMode('LIST')"
+            class="flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-ink text-paper transition-all">
+            <span>List</span>
+            <span id="total-badge" class="font-mono text-[10px] opacity-80">0</span>
+          </button>
+          <button id="mode-meals-btn" type="button" onclick="switchMode('MEALS')"
+            class="flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold text-stone-500 hover:text-ink transition-all">
+            <span>Meals</span>
+            <span id="meals-badge" class="font-mono text-[10px] opacity-70">0</span>
+          </button>
+        </div>
+
+        <span id="sync-status" class="font-mono text-[11px] text-stone-400 truncate"></span>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="copy-btn" type="button" onclick="copyListToClipboard()"
+            class="hidden text-xs font-medium text-ink bg-white border border-stone-300/90 px-3 py-1.5 rounded-full active:bg-sand transition">
+            Copy
+          </button>
+          <button id="clear-btn" type="button" onclick="finishShop()"
+            class="hidden text-xs font-medium bg-ink text-paper px-3 py-1.5 rounded-full active:opacity-80 transition">
+            Clear
+          </button>
+          <button id="stats-toggle-btn" type="button" onclick="toggleStatsView()"
+            class="hidden text-xs font-medium text-ink bg-white border border-stone-300/90 px-3 py-1.5 rounded-full active:bg-sand transition">
+            Log
+          </button>
+          <button type="button" onclick="loadData()" aria-label="Refresh"
+            class="w-8 h-8 flex items-center justify-center rounded-full border border-stone-200/90 bg-white text-stone-600 active:bg-sand transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+          </button>
+          <button type="button" onclick="openApiConfigModal()" aria-label="API Settings"
+            title="Configure Apps Script URL"
+            class="w-8 h-8 flex items-center justify-center rounded-full border border-stone-200/90 bg-white text-stone-600 active:bg-sand transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Store Filter Strip -->
+      <div id="store-tabs" class="flex overflow-x-auto no-scrollbar gap-1.5 px-4 pb-3"></div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-lg mx-auto">
+    <!-- LIST VIEW -->
+    <div id="list-view" class="px-4 pt-4 space-y-6"></div>
+
+    <!-- MEALS VIEW -->
+    <div id="meals-view" class="hidden px-4 pt-4 space-y-3.5"></div>
+  </main>
+
+  <!-- BOTTOM DOCK: SHOPPING ADD BAR -->
+  <div id="list-dock"
+    class="fixed bottom-0 left-0 right-0 z-20 bg-paper/95 backdrop-blur-md border-t border-stone-200/90 px-4 py-3">
+    <div class="max-w-lg mx-auto">
+      <div id="autocomplete-bar"
+        class="hidden flex overflow-x-auto no-scrollbar gap-1.5 pb-2.5 mb-2.5 border-b border-stone-200/60"></div>
+
+      <div id="new-shop-bar" class="hidden flex gap-2 mb-2.5 pb-2.5 border-b border-stone-200/60">
+        <input id="new-shop-name" type="text" placeholder="New shop name..."
+          class="flex-1 bg-white border border-stone-300 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-ink">
+        <button type="button" onclick="saveNewShop()"
+          class="bg-ink text-paper font-medium px-3.5 py-1.5 rounded-xl text-xs">
+          Save
+        </button>
+        <button type="button" onclick="toggleNewShopBar(false)"
+          class="bg-sand text-stone-600 font-medium px-2.5 py-1.5 rounded-xl text-xs">
+          Cancel
+        </button>
+      </div>
+
+      <form onsubmit="handleAdd(event)" class="space-y-2">
+        <div class="flex gap-2">
+          <input id="item-name" type="text" autocomplete="off" oninput="handleItemInput(this.value)"
+            placeholder="Add item..." required
+            class="flex-1 bg-white border border-stone-200/90 focus:border-ink rounded-xl px-3.5 py-2.5 text-[15px] placeholder:text-stone-400 focus:outline-none transition">
+          <input id="item-qty" type="number" inputmode="decimal" min="0" step="any" placeholder="1" value="1"
+            class="w-16 font-mono bg-white border border-stone-200/90 focus:border-ink rounded-xl px-2 py-2.5 text-sm text-center focus:outline-none transition">
+        </div>
+        <div class="flex gap-2">
+          <select id="item-store" onchange="handleStoreSelectChange(this)"
+            class="flex-1 bg-sand/90 border border-stone-200/80 text-ink font-medium rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-ink"></select>
+          <button type="submit"
+            class="bg-olive text-paper font-medium px-6 py-2 rounded-xl text-xs tracking-wide active:opacity-90 transition">
+            Add Item
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BOTTOM DOCK: MEAL ADD BAR -->
+  <div id="meals-dock"
+    class="hidden fixed bottom-0 left-0 right-0 z-20 bg-paper/95 backdrop-blur-md border-t border-stone-200/90 px-4 py-3">
+    <div class="max-w-lg mx-auto">
+      <div id="saved-meals-bar"
+        class="hidden flex overflow-x-auto no-scrollbar gap-1.5 pb-2.5 mb-2.5 border-b border-stone-200/60"></div>
+
+      <form onsubmit="handleAddMeal(event)" class="space-y-2">
+        <div class="flex gap-2">
+          <input id="meal-name" type="text" autocomplete="off" oninput="handleMealInput(this.value)"
+            placeholder="Plan a dish..." required
+            class="flex-1 bg-white border border-stone-200/90 focus:border-ink rounded-xl px-3.5 py-2.5 text-[15px] placeholder:text-stone-400 focus:outline-none transition">
+          <select id="meal-start-date" aria-label="Start date"
+            class="bg-sand/90 border border-stone-200/80 text-ink font-semibold rounded-xl px-3 py-2.5 text-xs focus:outline-none">
+          </select>
+        </div>
+        <div class="flex gap-2">
+          <select id="meal-slot" aria-label="Meal slot"
+            class="bg-sand/90 border border-stone-200/80 text-ink font-semibold rounded-xl px-2.5 py-2 text-xs focus:outline-none">
+            <option value="Dinner">Dinner</option>
+            <option value="Lunch">Lunch</option>
+            <option value="Lunch & Dinner">Lunch & Dinner</option>
+          </select>
+          <select id="meal-span" aria-label="Span days"
+            class="bg-sand/90 border border-stone-200/80 text-ink font-medium rounded-xl px-2.5 py-2 text-xs focus:outline-none">
+            <option value="1">1 day</option>
+            <option value="2">2 days</option>
+            <option value="3" selected>3 days</option>
+            <option value="4">4 days</option>
+            <option value="5">5 days</option>
+          </select>
+          <input id="meal-notes" type="text" placeholder="Notes or URL"
+            class="flex-1 min-w-0 bg-white border border-stone-200/90 focus:border-ink rounded-xl px-3 py-2 text-xs placeholder:text-stone-400 focus:outline-none">
+          <button type="submit"
+            class="bg-olive text-paper font-medium px-4 py-2 rounded-xl text-xs tracking-wide active:opacity-90 shrink-0">
+            Plan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT SHOPPING ITEM SHEET -->
+  <div id="edit-item-modal"
+    class="hidden fixed inset-0 z-30 bg-ink/40 backdrop-blur-[2px] flex items-end justify-center">
+    <form onsubmit="saveItemEdit(event)"
+      class="bg-paper border-t border-stone-200 w-full max-w-lg rounded-t-3xl p-5 space-y-4">
+      <div class="flex justify-between items-center pb-2 border-b border-stone-200/80">
+        <h3 class="text-base font-semibold tracking-tight text-ink">Edit Item</h3>
+        <button type="button" onclick="closeEditModal()" aria-label="Close"
+          class="w-7 h-7 flex items-center justify-center rounded-full bg-sand text-stone-600 text-xs">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Item Name</label>
+          <input id="edit-item-name" type="text" required
+            class="w-full bg-white border border-stone-200 focus:border-ink rounded-xl px-3.5 py-2.5 text-[15px] focus:outline-none">
+        </div>
+
+        <div class="flex gap-2.5">
+          <div class="w-24">
+            <label class="block font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Qty</label>
+            <input id="edit-item-qty" type="number" inputmode="decimal" min="0" step="any" required
+              class="w-full font-mono bg-white border border-stone-200 focus:border-ink rounded-xl px-3 py-2.5 text-[15px] text-center focus:outline-none">
+          </div>
+          <div class="flex-1">
+            <label class="block font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Shop</label>
+            <select id="edit-item-store"
+              class="w-full bg-white border border-stone-200 focus:border-ink text-ink font-medium rounded-xl px-3 py-2.5 text-[15px] focus:outline-none"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Notes</label>
+          <input id="edit-item-notes" type="text" placeholder="Brand, size, aisle..."
+            class="w-full bg-white border border-stone-200 focus:border-ink rounded-xl px-3.5 py-2.5 text-sm placeholder:text-stone-400 focus:outline-none">
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-2">
+        <button type="button" onclick="deleteEditedItem()"
+          class="text-red-700 bg-red-50/80 border border-red-200/80 font-medium px-4 py-3 rounded-xl text-xs tracking-wide active:bg-red-100">
+          Remove
+        </button>
+        <button type="submit"
+          class="flex-1 bg-ink text-paper font-medium py-3 rounded-xl text-xs tracking-wide active:opacity-90">
+          Save Changes
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- EDIT MEAL SHEET -->
+  <div id="edit-meal-modal"
+    class="hidden fixed inset-0 z-30 bg-ink/40 backdrop-blur-[2px] flex items-end justify-center">
+    <form onsubmit="saveMealEdit(event)"
+      class="bg-paper border-t border-stone-200 w-full max-w-lg rounded-t-3xl p-5 space-y-4">
+      <div class="flex justify-between items-center pb-2 border-b border-stone-200/80">
+        <h3 class="text-base font-semibold tracking-tight text-ink">Edit Planned Meal</h3>
+        <button type="button" onclick="closeEditMealModal()" aria-label="Close"
+          class="w-7 h-7 flex items-center justify-center rounded-full bg-sand text-stone-600 text-xs">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Dish</label>
+          <input id="edit-meal-name" type="text" required
+            class="w-full bg-white border border-stone-200 focus:border-ink rounded-xl px-3.5 py-2.5 text-[15px] focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Meal</label>
+            <select id="edit-meal-slot"
+              class="w-full bg-white border border-stone-200 focus:border-ink text-ink font-medium rounded-xl px-2.5 py-2.5 text-xs focus:outline-none">
+              <option value="Lunch">Lunch</option>
+              <option value="Dinner">Dinner</option>
+              <option value="Lunch & Dinner">Lunch & Dinner</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Start
+              Date</label>
+            <input id="edit-meal-date" type="date" required
+              class="w-full font-mono bg-white border border-stone-200 focus:border-ink text-ink rounded-xl px-2.5 py-2.5 text-xs focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Days</label>
+            <select id="edit-meal-span"
+              class="w-full font-mono bg-white border border-stone-200 focus:border-ink text-ink rounded-xl px-2.5 py-2.5 text-xs focus:outline-none">
+              <option value="1">1 day</option>
+              <option value="2">2 days</option>
+              <option value="3">3 days</option>
+              <option value="4">4 days</option>
+              <option value="5">5 days</option>
+              <option value="6">6 days</option>
+              <option value="7">7 days</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Notes or Recipe
+            URL</label>
+          <input id="edit-meal-notes" type="text" placeholder="Leftovers, recipe link, prep notes..."
+            class="w-full bg-white border border-stone-200 focus:border-ink rounded-xl px-3.5 py-2.5 text-sm placeholder:text-stone-400 focus:outline-none">
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="deleteEditedMeal()"
+          class="text-red-700 bg-red-50/80 border border-red-200/80 font-medium px-3.5 py-3 rounded-xl text-xs tracking-wide active:bg-red-100">
+          Delete
+        </button>
+        <button type="button" onclick="openIngredientsFromEditMeal()"
+          class="bg-sand border border-stone-200/80 text-ink font-medium px-3.5 py-3 rounded-xl text-xs tracking-wide active:bg-stone-200">
+          Ingredients
+        </button>
+        <button type="submit"
+          class="flex-1 bg-ink text-paper font-medium py-3 rounded-xl text-xs tracking-wide active:opacity-90">
+          Save
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- INGREDIENT REVIEW SHEET -->
+  <div id="ing-modal" class="hidden fixed inset-0 z-30 bg-ink/40 backdrop-blur-[2px] flex items-end justify-center">
+    <div
+      class="bg-paper border-t border-stone-200 w-full max-w-lg rounded-t-3xl p-5 space-y-3.5 max-h-[82vh] flex flex-col">
+      <div class="flex justify-between items-start pb-2.5 border-b border-stone-200/80">
+        <div>
+          <h3 id="ing-modal-title" class="text-base font-semibold tracking-tight text-ink">Meal Ingredients</h3>
+          <p class="text-xs text-stone-400 mt-0.5">Saved automatically to this dish for future weeks</p>
+        </div>
+        <button type="button" onclick="closeIngModal()" aria-label="Close"
+          class="w-7 h-7 flex items-center justify-center rounded-full bg-sand text-stone-600 text-xs">✕</button>
+      </div>
+
+      <div id="ing-modal-list" class="overflow-y-auto space-y-1.5 flex-1 pr-0.5"></div>
+
+      <div class="flex gap-1.5 pt-2.5 border-t border-stone-200/80">
+        <input id="modal-extra-name" type="text" oninput="handleModalExtraInput(this.value)"
+          placeholder="Add ingredient..."
+          class="flex-1 bg-white border border-stone-200 rounded-xl px-3 py-2 text-sm placeholder:text-stone-400 focus:outline-none focus:border-ink">
+        <input id="modal-extra-qty" type="number" inputmode="decimal" value="1"
+          class="w-14 font-mono bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs text-center focus:outline-none">
+        <select id="modal-extra-store"
+          class="bg-sand border border-stone-200 rounded-xl px-2 py-2 text-xs font-medium"></select>
+        <button type="button" onclick="addExtraModalIng()"
+          class="bg-ink text-paper px-3 py-2 rounded-xl text-xs font-medium">+</button>
+      </div>
+
+      <button type="button" onclick="confirmPushIngredients()"
+        class="w-full bg-olive text-paper font-medium py-3 rounded-xl text-xs tracking-wide active:opacity-90">
+        Save & Add Selected to List
+      </button>
+    </div>
+  </div>
+
+  <!-- API SETTINGS MODAL (FOR GITHUB PAGES) -->
+  <div id="api-config-modal"
+    class="hidden fixed inset-0 z-40 bg-ink/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center">
+    <form onsubmit="saveApiConfig(event)"
+      class="bg-paper border-t sm:border border-stone-200 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+      <div class="flex justify-between items-center pb-2 border-b border-stone-200/80">
+        <h3 class="text-base font-semibold tracking-tight text-ink">Google Apps Script URL</h3>
+        <button type="button" onclick="closeApiConfigModal()" aria-label="Close"
+          class="w-7 h-7 flex items-center justify-center rounded-full bg-sand text-stone-600 text-xs">✕</button>
+      </div>
+      <p class="text-xs text-stone-500 leading-relaxed">
+        Paste your deployed Google Apps Script Web App <code class="font-mono bg-sand px-1 py-0.5 rounded">/exec</code>
+        URL below. It is saved in your browser's local storage.
+      </p>
+      <div>
+        <label class="block font-mono text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Web App URL</label>
+        <input id="api-url-input" type="url" required placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full font-mono bg-white border border-stone-200 focus:border-ink rounded-xl px-3.5 py-2.5 text-xs focus:outline-none">
+      </div>
+      <button type="submit"
+        class="w-full bg-ink text-paper font-medium py-3 rounded-xl text-xs tracking-wide active:opacity-90">
+        Save & Sync
+      </button>
+    </form>
+  </div>
+
+  <script>
+    // Optionally hardcode your Apps Script Web App URL here, or pass ?api=https://... in the URL
+    const DEFAULT_EXEC_URL = "https://script.google.com/macros/s/AKfycby3Ziao6H2rWXm785bQ8TVPtClSN745y_1MbDEcdSOGrLUGOOZdB3tyGtk9i5EdTmpmwA/exec";
+    const STORAGE_KEY = "shopping_meals_exec_url";
+
+    function getExecUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get("api");
+      if (fromQuery) {
+        localStorage.setItem(STORAGE_KEY, fromQuery);
+        return fromQuery;
+      }
+      return localStorage.getItem(STORAGE_KEY) || DEFAULT_EXEC_URL;
+    }
+
+    let EXEC_URL = getExecUrl();
+
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const DAY_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    let state = {
+      mode: 'LIST',
+      mealsSubView: 'WEEK', // 'WEEK' | 'LOG'
+      weekOffset: 0,
+      items: [],
+      history: [],
+      stores: [],
+      meals: [],
+      mealIngredients: [],
+      activeStore: 'ALL'
+    };
+    let pendingSaves = 0;
+    let editingItemKey = null;
+    let editingMealKey = null;
+    let activeModalMealName = '';
+    let modalDraftIngredients = [];
+
+    function openApiConfigModal() {
+      document.getElementById('api-url-input').value = EXEC_URL || '';
+      document.getElementById('api-config-modal').classList.remove('hidden');
+    }
+
+    function closeApiConfigModal() {
+      document.getElementById('api-config-modal').classList.add('hidden');
+    }
+
+    function saveApiConfig(e) {
+      e.preventDefault();
+      const url = document.getElementById('api-url-input').value.trim();
+      if (!url) return;
+      EXEC_URL = url;
+      localStorage.setItem(STORAGE_KEY, url);
+      closeApiConfigModal();
+      loadData();
+    }
+
+    // --- DATE HELPERS (LOCAL TIMEZONE SAFE) ---
+
+    function parseIsoDate(iso) {
+      if (!iso || typeof iso !== 'string') return null;
+      const parts = iso.slice(0, 10).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function formatIsoDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dateObj, days) {
+      return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + days);
+    }
+
+    function getTodayIso() {
+      return formatIsoDate(new Date());
+    }
+
+    function getWeekDays(weekOffset) {
+      const now = new Date();
+      const dayOfWeek = now.getDay();
+      const mondayDelta = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = addDays(now, mondayDelta + (weekOffset * 7));
+
+      return Array.from({ length: 7 }, (_, i) => {
+        const d = addDays(monday, i);
+        return {
+          date: d,
+          iso: formatIsoDate(d),
+          dayName: DAYS[i],
+          dayShort: DAY_SHORT[i],
+          dayNum: d.getDate(),
+          monthShort: MONTHS_SHORT[d.getMonth()]
+        };
+      });
+    }
+
+    function formatShortDate(iso) {
+      const d = parseIsoDate(iso);
+      if (!d) return '';
+      const dayIdx = d.getDay() === 0 ? 6 : d.getDay() - 1;
+      return `${DAYS[dayIdx]} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+    }
+
+    function formatDateSpan(startIso, spanDays) {
+      const start = parseIsoDate(startIso);
+      if (!start) return '';
+      const end = addDays(start, Math.max(1, spanDays) - 1);
+      if (spanDays <= 1) {
+        return formatShortDate(startIso);
+      }
+      const sameMonth = start.getMonth() === end.getMonth();
+      const startStr = `${DAYS[start.getDay() === 0 ? 6 : start.getDay() - 1]} ${start.getDate()}${sameMonth ? '' : ' ' + MONTHS_SHORT[start.getMonth()]}`;
+      const endStr = `${DAYS[end.getDay() === 0 ? 6 : end.getDay() - 1]} ${end.getDate()} ${MONTHS_SHORT[end.getMonth()]}`;
+      return `${startStr} – ${endStr}`;
+    }
+
+    function formatRelativeDaysAgo(iso) {
+      const d = parseIsoDate(iso);
+      if (!d) return '';
+      const today = parseIsoDate(getTodayIso());
+      const diffDays = Math.round((today - d) / (1000 * 60 * 60 * 24));
+      if (diffDays === 0) return 'Today';
+      if (diffDays === 1) return 'Yesterday';
+      if (diffDays > 1 && diffDays < 14) return `${diffDays}d ago`;
+      if (diffDays >= 14) return `${Math.floor(diffDays / 7)}w ago`;
+      if (diffDays === -1) return 'Tomorrow';
+      return `In ${Math.abs(diffDays)}d`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function callBackend(bodyObj) {
+      if (!EXEC_URL) {
+        openApiConfigModal();
+        throw new Error('Apps Script URL not configured');
+      }
+      const url = `${EXEC_URL}?req=${encodeURIComponent(JSON.stringify(bodyObj))}&_t=${Date.now()}`;
+      const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+      const text = await res.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch (e) {
+        document.getElementById('sync-status').textContent = 'Auth error';
+        throw new Error('Invalid JSON response');
+      }
+      if (!json.ok) {
+        document.getElementById('sync-status').textContent = 'Save error';
+        throw new Error(json.error || 'Server error');
+      }
+      return json.data;
+    }
+
+    const SHOP_DOTS = {
+      aldi: '#2563EB',
+      coles: '#DC2626',
+      woolworths: '#15803D',
+      indian: '#D97706',
+      bunnings: '#0F766E',
+      kmart: '#BE123C',
+      costco: '#4338CA'
+    };
+
+    const FALLBACK_DOTS = ['#6D28D9', '#0369A1', '#B45309', '#047857', '#BE185D', '#374151'];
+
+    function getShopDot(storeName) {
+      const lower = (storeName || '').toLowerCase();
+      if (lower.includes('aldi')) return SHOP_DOTS.aldi;
+      if (lower.includes('coles')) return SHOP_DOTS.coles;
+      if (lower.includes('woolworth') || lower.includes('woolies')) return SHOP_DOTS.woolworths;
+      if (lower.includes('indian') || lower.includes('grocer') || lower.includes('spice')) return SHOP_DOTS.indian;
+      if (lower.includes('bunning')) return SHOP_DOTS.bunnings;
+      if (lower.includes('kmart') || lower.includes('target')) return SHOP_DOTS.kmart;
+      if (lower.includes('costco')) return SHOP_DOTS.costco;
+
+      let hash = 0;
+      for (let i = 0; i < lower.length; i++) {
+        hash = (hash * 31 + lower.charCodeAt(i)) >>> 0;
+      }
+      return FALLBACK_DOTS[hash % FALLBACK_DOTS.length];
+    }
+
+    function setSyncing(delta) {
+      pendingSaves = Math.max(0, pendingSaves + delta);
+      document.getElementById('sync-status').textContent = pendingSaves > 0 ? 'Saving…' : '';
+    }
+
+    function switchMode(newMode) {
+      state.mode = newMode;
+      const isList = newMode === 'LIST';
+
+      document.getElementById('mode-list-btn').className = isList
+        ? 'flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-ink text-paper transition-all'
+        : 'flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold text-stone-500 hover:text-ink transition-all';
+      document.getElementById('mode-meals-btn').className = !isList
+        ? 'flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-ink text-paper transition-all'
+        : 'flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold text-stone-500 hover:text-ink transition-all';
+
+      document.getElementById('store-tabs').classList.toggle('hidden', !isList);
+      document.getElementById('list-view').classList.toggle('hidden', !isList);
+      document.getElementById('list-dock').classList.toggle('hidden', !isList);
+
+      document.getElementById('meals-view').classList.toggle('hidden', isList);
+      document.getElementById('meals-dock').classList.toggle('hidden', isList);
+
+      updateHeaderControls();
+      if (!isList) {
+        populateMealDateSelect();
+        renderMeals();
+        showSavedMealChips('');
+      }
+    }
+
+    function toggleStatsView() {
+      state.mealsSubView = state.mealsSubView === 'WEEK' ? 'LOG' : 'WEEK';
+      updateHeaderControls();
+      renderMeals();
+    }
+
+    async function loadData() {
+      if (!EXEC_URL) {
+        openApiConfigModal();
+        return;
+      }
+      document.getElementById('sync-status').textContent = 'Syncing…';
+      try {
+        const data = await callBackend({ action: 'getInitialData' });
+        state.items = data.items || [];
+        state.history = data.history || [];
+        state.stores = data.stores || [];
+        state.meals = data.meals || [];
+        state.mealIngredients = data.mealIngredients || [];
+        document.getElementById('sync-status').textContent = '';
+        renderStoreSelects();
+        populateMealDateSelect();
+        renderUI();
+      } catch (err) {
+        document.getElementById('sync-status').textContent = 'Sync failed';
+      }
+    }
+
+    function copyListToClipboard() {
+      const itemsToExport = state.items.filter(i =>
+        !i.in_cart && (state.activeStore === 'ALL' || i.store === state.activeStore)
+      );
+      if (!itemsToExport.length) return;
+
+      const textBlob = itemsToExport.map(i => {
+        const qty = String(i.qty || '1').trim();
+        return (qty && qty !== '1') ? `${qty}x ${i.name}` : i.name;
+      }).join('\n');
+
+      const showCopiedFeedback = () => {
+        const btn = document.getElementById('copy-btn');
+        const originalText = btn.textContent;
+        btn.textContent = `Copied (${itemsToExport.length})`;
+        btn.classList.add('bg-ink', 'text-paper', 'border-ink');
+        btn.classList.remove('bg-white', 'text-ink');
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.classList.remove('bg-ink', 'text-paper', 'border-ink');
+          btn.classList.add('bg-white', 'text-ink');
+        }, 1800);
+      };
+
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = textBlob;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showCopiedFeedback();
+        } finally {
+          document.body.removeChild(ta);
+        }
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textBlob).then(showCopiedFeedback).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    function handleItemInput(val) {
+      const bar = document.getElementById('autocomplete-bar');
+      const query = val.trim().toLowerCase();
+
+      if (!query) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+
+      if (state.activeStore === 'ALL') {
+        const exact = state.history.find(h => h.name.toLowerCase() === query);
+        if (exact && state.stores.includes(exact.store)) {
+          document.getElementById('item-store').value = exact.store;
+        }
+      }
+
+      const seen = new Set();
+      const matches = state.history.filter(h => {
+        const lower = h.name.toLowerCase();
+        if (seen.has(lower) || lower === query) return false;
+        if (lower.includes(query)) {
+          seen.add(lower);
+          return true;
+        }
+        return false;
+      }).slice(0, 6);
+
+      if (!matches.length) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+
+      bar.innerHTML = matches.map(m => {
+        const dot = getShopDot(m.store);
+        return `
+          <button type="button"
+            onclick="applySuggestion('${m.name.replace(/'/g, "\\'")}', '${m.store.replace(/'/g, "\\'")}')"
+            class="whitespace-nowrap flex items-center gap-1.5 bg-white border border-stone-200/90 text-ink px-3 py-1 rounded-full text-xs font-medium active:bg-sand shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full" style="background-color:${dot}"></span>
+            <span>${escapeHtml(m.name)}</span>
+            <span class="text-[10px] text-stone-400">${escapeHtml(m.store)}</span>
+          </button>
+        `;
+      }).join('');
+      bar.classList.remove('hidden');
+    }
+
+    function applySuggestion(name, store) {
+      const nameInput = document.getElementById('item-name');
+      nameInput.value = name;
+      if (state.activeStore === 'ALL' && state.stores.includes(store)) {
+        document.getElementById('item-store').value = store;
+      }
+      document.getElementById('autocomplete-bar').classList.add('hidden');
+      nameInput.focus();
+    }
+
+    function getMealsForWeek(weekOffset) {
+      const weekDays = getWeekDays(weekOffset);
+      const weekStartIso = weekDays[0].iso;
+      const weekEndIso = weekDays[6].iso;
+
+      return state.meals.filter(meal => {
+        const start = parseIsoDate(meal.start_date);
+        if (!start) return false;
+        const endIso = formatIsoDate(addDays(start, Math.max(1, meal.span_days) - 1));
+        return meal.start_date <= weekEndIso && endIso >= weekStartIso;
+      });
+    }
+
+    function renderUI() {
+      const activeStillHasItems = state.activeStore === 'ALL' ||
+        state.items.some(i => i.store === state.activeStore);
+      if (!activeStillHasItems) {
+        state.activeStore = 'ALL';
+      }
+
+      renderTabs();
+      renderList();
+      renderMeals();
+      updateHeaderControls();
+    }
+
+    function updateHeaderControls() {
+      const totalUnchecked = state.items.filter(i => !i.in_cart).length;
+      document.getElementById('total-badge').textContent = totalUnchecked;
+      document.getElementById('meals-badge').textContent = getMealsForWeek(0).length;
+
+      const isList = state.mode === 'LIST';
+      const uncheckedInView = isList && state.items.some(i =>
+        !i.in_cart && (state.activeStore === 'ALL' || i.store === state.activeStore)
+      );
+      document.getElementById('copy-btn').classList.toggle('hidden', !uncheckedInView);
+
+      const hasCheckedInView = isList && state.items.some(i =>
+        i.in_cart && (state.activeStore === 'ALL' || i.store === state.activeStore)
+      );
+      document.getElementById('clear-btn').classList.toggle('hidden', !hasCheckedInView);
+
+      const statsBtn = document.getElementById('stats-toggle-btn');
+      statsBtn.classList.toggle('hidden', isList);
+      if (!isList) {
+        const isLog = state.mealsSubView === 'LOG';
+        statsBtn.textContent = isLog ? 'Week Table' : `Log (${state.meals.length})`;
+        statsBtn.className = isLog
+          ? 'text-xs font-medium bg-ink text-paper px-3 py-1.5 rounded-full transition'
+          : 'text-xs font-medium text-ink bg-white border border-stone-300/90 px-3 py-1.5 rounded-full active:bg-sand transition';
+      }
+    }
+
+    function getVisibleStores() {
+      const activeStoreSet = new Set(state.items.map(i => i.store));
+      return state.stores
+        .filter(s => activeStoreSet.has(s))
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    }
+
+    function renderStoreSelects(preferredStore) {
+      const select = document.getElementById('item-store');
+      const currentVal = preferredStore || select.value;
+      const allSorted = [...state.stores].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+
+      select.innerHTML = allSorted.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('') +
+        `<option value="__NEW__">+ Add new shop…</option>`;
+
+      if (currentVal && state.stores.includes(currentVal)) {
+        select.value = currentVal;
+      } else if (state.activeStore !== 'ALL' && state.stores.includes(state.activeStore)) {
+        select.value = state.activeStore;
+      }
+    }
+
+    function handleStoreSelectChange(selectEl) {
+      if (selectEl.value === '__NEW__') {
+        toggleNewShopBar(true);
+      }
+    }
+
+    function toggleNewShopBar(show) {
+      const bar = document.getElementById('new-shop-bar');
+      const input = document.getElementById('new-shop-name');
+      if (show) {
+        bar.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+      } else {
+        bar.classList.add('hidden');
+        renderStoreSelects();
+      }
+    }
+
+    async function saveNewShop() {
+      const input = document.getElementById('new-shop-name');
+      const name = input.value.trim();
+      if (!name) return;
+
+      toggleNewShopBar(false);
+      if (!state.stores.some(s => s.toLowerCase() === name.toLowerCase())) {
+        state.stores.push(name);
+      }
+      renderStoreSelects(name);
+
+      setSyncing(1);
+      try {
+        await callBackend({ action: 'addStore', storeName: name });
+      } finally {
+        setSyncing(-1);
+      }
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('store-tabs');
+      const visibleStores = getVisibleStores();
+      const allTabs = ['ALL', ...visibleStores];
+
+      container.innerHTML = allTabs.map(store => {
+        const count = state.items.filter(i => !i.in_cart && (store === 'ALL' || i.store === store)).length;
+        const isActive = state.activeStore === store;
+
+        if (store === 'ALL') {
+          const allClass = isActive
+            ? 'bg-ink text-paper border-ink'
+            : 'bg-white text-stone-600 border-stone-200/90 hover:border-stone-300';
+          return `
+            <button type="button" onclick="setStore('ALL')"
+              class="whitespace-nowrap flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${allClass}">
+              <span>All</span>
+              <span class="font-mono text-[10px] opacity-70">${count}</span>
+            </button>`;
+        }
+
+        const dot = getShopDot(store);
+        const tabClass = isActive
+          ? 'bg-ink text-paper border-ink'
+          : 'bg-white text-stone-700 border-stone-200/90 hover:border-stone-300';
+        return `
+          <button type="button" onclick="setStore('${store.replace(/'/g, "\\'")}')"
+            class="whitespace-nowrap flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${tabClass}">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${dot}"></span>
+            <span>${escapeHtml(store)}</span>
+            <span class="font-mono text-[10px] opacity-70">${count}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function setStore(store) {
+      state.activeStore = store;
+      if (store !== 'ALL') document.getElementById('item-store').value = store;
+      renderUI();
+    }
+
+    function renderItemRow(item) {
+      const isPending = !item.rowIndex;
+      const itemKey = item.tempId || item.rowIndex;
+
+      return `
+        <div class="group flex items-center justify-between gap-3 py-3 px-3.5 transition-opacity ${item.in_cart ? 'opacity-45' : ''}">
+          <div class="flex items-center gap-3.5 flex-1 min-w-0 cursor-pointer" onclick="toggleItem('${itemKey}', ${!item.in_cart})">
+            <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${item.in_cart
+          ? 'bg-olive border border-olive text-paper'
+          : 'border border-stone-300 bg-paper group-hover:border-stone-500'
+        }">
+              ${item.in_cart
+          ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+          : ''
+        }
+            </span>
+
+            <div class="min-w-0 flex-1">
+              <div class="text-[15px] font-medium leading-snug break-words text-ink ${item.in_cart ? 'line-through text-stone-400' : ''}">
+                ${escapeHtml(item.name)}
+              </div>
+              ${item.notes ? `<div class="text-xs text-stone-400 truncate mt-0.5">${escapeHtml(item.notes)}</div>` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-mono text-xs font-medium text-stone-600 bg-sand/90 border border-stone-200/70 px-2 py-0.5 rounded-md">
+              ×${escapeHtml(item.qty)}
+            </span>
+            <button type="button" ${isPending ? 'disabled' : ''} onclick="openEditModal('${itemKey}')" aria-label="Edit item"
+              class="w-7 h-7 flex items-center justify-center rounded-lg text-stone-400 hover:text-ink hover:bg-sand active:bg-sand transition disabled:opacity-30">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStoreSection(store, items) {
+      const remaining = items.filter(i => !i.in_cart).length;
+      const dot = getShopDot(store);
+
+      return `
+        <section class="space-y-2">
+          <div class="flex justify-between items-baseline px-1">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full" style="background-color:${dot}"></span>
+              <h2 class="text-xs font-semibold uppercase tracking-[0.08em] text-stone-700">${escapeHtml(store)}</h2>
+            </div>
+            <span class="font-mono text-[11px] text-stone-400">${remaining} remaining</span>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200/85 divide-y divide-stone-100 overflow-hidden">
+            ${items.map(item => renderItemRow(item)).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderList() {
+      const container = document.getElementById('list-view');
+
+      if (!state.items.length) {
+        container.innerHTML = `
+          <div class="text-center py-20 px-6">
+            <p class="text-sm font-medium text-stone-500">Nothing on the list</p>
+            <p class="text-xs text-stone-400 mt-1">Add groceries or household items below</p>
+          </div>`;
+        return;
+      }
+
+      if (state.activeStore === 'ALL') {
+        const visibleStores = getVisibleStores();
+        container.innerHTML = visibleStores.map(store => {
+          const storeItems = state.items
+            .filter(i => i.store === store)
+            .sort((a, b) => Number(a.in_cart) - Number(b.in_cart));
+          return renderStoreSection(store, storeItems);
+        }).join('');
+        return;
+      }
+
+      const filtered = state.items
+        .filter(i => i.store === state.activeStore)
+        .sort((a, b) => Number(a.in_cart) - Number(b.in_cart));
+
+      container.innerHTML = renderStoreSection(state.activeStore, filtered);
+    }
+
+    // --- EDIT / REMOVE ITEM MODAL ---
+
+    function openEditModal(idOrRow) {
+      const item = state.items.find(i => String(i.rowIndex) === String(idOrRow) || i.tempId === String(idOrRow));
+      if (!item) return;
+
+      editingItemKey = idOrRow;
+      document.getElementById('edit-item-name').value = item.name;
+      document.getElementById('edit-item-qty').value = item.qty || '1';
+      document.getElementById('edit-item-notes').value = item.notes || '';
+
+      const storeSelect = document.getElementById('edit-item-store');
+      const allSorted = [...state.stores].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+      storeSelect.innerHTML = allSorted.map(s => `<option value="${escapeHtml(s)}" ${s === item.store ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+
+      document.getElementById('edit-item-modal').classList.remove('hidden');
+      document.getElementById('edit-item-name').focus();
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-item-modal').classList.add('hidden');
+      editingItemKey = null;
+    }
+
+    async function saveItemEdit(e) {
+      e.preventDefault();
+      const item = state.items.find(i => String(i.rowIndex) === String(editingItemKey) || i.tempId === String(editingItemKey));
+      if (!item) {
+        closeEditModal();
+        return;
+      }
+
+      const oldName = item.name;
+      const newName = document.getElementById('edit-item-name').value.trim();
+      const newQty = document.getElementById('edit-item-qty').value.trim() || '1';
+      const newStore = document.getElementById('edit-item-store').value;
+      const newNotes = document.getElementById('edit-item-notes').value.trim();
+
+      if (!newName) return;
+
+      item.name = newName;
+      item.qty = newQty;
+      item.store = newStore;
+      item.notes = newNotes;
+
+      const histItem = state.history.find(h => h.name.toLowerCase() === oldName.toLowerCase());
+      if (histItem) {
+        histItem.name = newName;
+        histItem.store = newStore;
+        histItem.qty = newQty;
+      }
+
+      closeEditModal();
+      renderUI();
+
+      if (item.rowIndex) {
+        setSyncing(1);
+        try {
+          await callBackend({
+            action: 'updateItem',
+            payload: {
+              rowIndex: item.rowIndex,
+              name: newName,
+              qty: newQty,
+              store: newStore,
+              notes: newNotes
+            }
+          });
+        } finally {
+          setSyncing(-1);
+        }
+      }
+    }
+
+    async function deleteEditedItem() {
+      const item = state.items.find(i => String(i.rowIndex) === String(editingItemKey) || i.tempId === String(editingItemKey));
+      closeEditModal();
+      if (!item) return;
+
+      state.items = state.items.filter(i => i !== item);
+      renderUI();
+
+      if (item.rowIndex) {
+        setSyncing(1);
+        try {
+          await callBackend({ action: 'removeItem', rowIndex: item.rowIndex });
+        } finally {
+          setSyncing(-1);
+        }
+      }
+    }
+
+    // --- SAVED DISHES & STATS HELPERS ---
+
+    function getDishStats() {
+      const map = new Map();
+
+      state.mealIngredients.forEach(mi => {
+        const key = mi.meal_name.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, { name: mi.meal_name, ingCount: 0, cookCount: 0, lastDate: '', totalDays: 0 });
+        }
+        map.get(key).ingCount += 1;
+      });
+
+      state.meals.forEach(m => {
+        const key = m.meal_name.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, { name: m.meal_name, ingCount: 0, cookCount: 0, lastDate: '', totalDays: 0 });
+        }
+        const entry = map.get(key);
+        entry.cookCount += 1;
+        entry.totalDays += Number(m.span_days) || 1;
+        if (m.start_date && (!entry.lastDate || m.start_date > entry.lastDate)) {
+          entry.lastDate = m.start_date;
+        }
+      });
+
+      return Array.from(map.values()).sort((a, b) =>
+        b.cookCount - a.cookCount || b.lastDate.localeCompare(a.lastDate) || a.name.localeCompare(b.name)
+      );
+    }
+
+    function handleMealInput(val) {
+      showSavedMealChips(val);
+    }
+
+    function showSavedMealChips(val) {
+      const bar = document.getElementById('saved-meals-bar');
+      const dishes = getDishStats();
+      if (!dishes.length) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      const query = (val || '').trim().toLowerCase();
+      const matches = query
+        ? dishes.filter(d => d.name.toLowerCase().includes(query) && d.name.toLowerCase() !== query)
+        : dishes;
+
+      if (!matches.length) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.innerHTML = matches.map(d => {
+        const meta = d.lastDate ? formatRelativeDaysAgo(d.lastDate) : `${d.ingCount} ing`;
+        return `
+          <button type="button"
+            onclick="applySavedDishPick('${d.name.replace(/'/g, "\\'")}')"
+            class="whitespace-nowrap flex items-center gap-1.5 bg-white border border-stone-200/90 text-ink px-3 py-1 rounded-full text-xs font-medium active:bg-sand shrink-0">
+            <span>${escapeHtml(d.name)}</span>
+            <span class="font-mono text-[10px] text-stone-400">${meta}</span>
+          </button>
+        `;
+      }).join('');
+      bar.classList.remove('hidden');
+    }
+
+    function applySavedDishPick(dishName) {
+      const input = document.getElementById('meal-name');
+      input.value = dishName;
+      document.getElementById('saved-meals-bar').classList.add('hidden');
+      input.focus();
+    }
+
+    // --- DATED CHRONOLOGICAL WEEKLY TABLE & EDITING ---
+
+    function shiftWeek(delta) {
+      state.weekOffset += delta;
+      populateMealDateSelect();
+      renderMeals();
+    }
+
+    function jumpToCurrentWeek() {
+      state.weekOffset = 0;
+      populateMealDateSelect();
+      renderMeals();
+    }
+
+    function populateMealDateSelect(preferredIso) {
+      const select = document.getElementById('meal-start-date');
+      if (!select) return;
+      const previousVal = preferredIso || select.value;
+      const days = getWeekDays(state.weekOffset);
+      const todayIso = getTodayIso();
+
+      select.innerHTML = days.map(d => {
+        const label = d.iso === todayIso
+          ? `Today (${d.dayNum} ${d.monthShort})`
+          : `${d.dayName} ${d.dayNum} ${d.monthShort}`;
+        return `<option value="${d.iso}">${label}</option>`;
+      }).join('');
+
+      if (previousVal && days.some(d => d.iso === previousVal)) {
+        select.value = previousVal;
+      } else if (days.some(d => d.iso === todayIso)) {
+        select.value = todayIso;
+      }
+    }
+
+    function quickFillSlot(isoDate, slotName) {
+      populateMealDateSelect(isoDate);
+      document.getElementById('meal-slot').value = slotName;
+      const input = document.getElementById('meal-name');
+      input.focus();
+    }
+
+    function renderMealEntryPill(meal, dayIso, visualLane) {
+      const start = parseIsoDate(meal.start_date);
+      const span = Math.max(1, Number(meal.span_days) || 1);
+      const dayDate = parseIsoDate(dayIso);
+      const dayNumberInSpan = (start && dayDate)
+        ? Math.round((dayDate - start) / (1000 * 60 * 60 * 24)) + 1
+        : 1;
+
+      const isLunch = visualLane === 'Lunch';
+      const isBoth = meal.slot === 'Lunch & Dinner';
+      const mealKey = meal.tempId || meal.rowIndex;
+
+      const accentClass = isLunch
+        ? 'border-l-[3px] border-l-amber-600 bg-amber-50/50 hover:bg-amber-50'
+        : 'border-l-[3px] border-l-olive bg-emerald-950/[0.03] hover:bg-emerald-950/[0.06]';
+
+      const tagClass = isLunch
+        ? 'text-amber-800 bg-amber-100/80'
+        : 'text-olive bg-emerald-900/10';
+
+      const savedIngCount = state.mealIngredients.filter(
+        mi => mi.meal_name.toLowerCase() === meal.meal_name.toLowerCase()
+      ).length;
+
+      return `
+        <div onclick="openEditMealModal('${mealKey}')"
+          class="group cursor-pointer rounded-xl border border-stone-200/80 px-2.5 py-2 transition ${accentClass}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${tagClass}">
+                  ${isLunch ? 'Lunch' : 'Dinner'}
+                </span>
+                ${span > 1 ? `<span class="font-mono text-[10px] text-stone-400">Day ${dayNumberInSpan}/${span}</span>` : ''}
+                ${isBoth ? `<span class="font-mono text-[10px] text-stone-400">· All day</span>` : ''}
+              </div>
+              <div class="text-sm font-semibold text-ink leading-snug mt-1 break-words">
+                ${escapeHtml(meal.meal_name)}
+              </div>
+              ${meal.notes ? `<div class="text-[11px] text-stone-500 truncate mt-0.5">${escapeHtml(meal.notes)}</div>` : ''}
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0 pt-0.5" onclick="event.stopPropagation()">
+              ${meal.recipe_url
+          ? `<a href="${escapeHtml(meal.recipe_url)}" target="_blank" aria-label="Open recipe"
+                    class="w-6 h-6 flex items-center justify-center rounded-md text-xs text-stone-500 hover:text-ink hover:bg-white">↗</a>`
+          : ''
+        }
+              <button type="button" onclick="openIngModal('${meal.meal_name.replace(/'/g, "\\'")}')"
+                class="font-mono text-[10px] font-medium text-stone-600 bg-white border border-stone-200/90 px-2 py-0.5 rounded-md hover:border-stone-400">
+                Ing${savedIngCount ? ` · ${savedIngCount}` : ''}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMeals() {
+      if (state.mealsSubView === 'LOG') {
+        renderMealLogView();
+        return;
+      }
+
+      const container = document.getElementById('meals-view');
+      const weekDays = getWeekDays(state.weekOffset);
+      const todayIso = getTodayIso();
+      const weekMeals = getMealsForWeek(state.weekOffset);
+
+      const weekLabel = state.weekOffset === 0
+        ? 'This Week'
+        : state.weekOffset === 1
+          ? 'Next Week'
+          : state.weekOffset === -1
+            ? 'Last Week'
+            : `${weekDays[0].dayNum} ${weekDays[0].monthShort} – ${weekDays[6].dayNum} ${weekDays[6].monthShort}`;
+
+      const dateRangeSub = `${weekDays[0].dayNum} ${weekDays[0].monthShort} – ${weekDays[6].dayNum} ${weekDays[6].monthShort}`;
+
+      const headerBar = `
+        <div class="flex items-center justify-between px-0.5">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-semibold text-ink">${weekLabel}</h2>
+              ${state.weekOffset !== 0
+          ? `<button type="button" onclick="jumpToCurrentWeek()" class="font-mono text-[10px] text-olive underline underline-offset-2">Today</button>`
+          : ''
+        }
+            </div>
+            <p class="font-mono text-[11px] text-stone-400">${dateRangeSub}</p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Legend -->
+            <div class="flex items-center gap-2.5 text-[10px] font-mono text-stone-500">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-600"></span>Lunch</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-olive"></span>Dinner</span>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="shiftWeek(-1)" aria-label="Previous week"
+                class="w-7 h-7 flex items-center justify-center rounded-full bg-white border border-stone-200/90 text-ink text-xs active:bg-sand">‹</button>
+              <button type="button" onclick="shiftWeek(1)" aria-label="Next week"
+                class="w-7 h-7 flex items-center justify-center rounded-full bg-white border border-stone-200/90 text-ink text-xs active:bg-sand">›</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Chronological Mon -> Sun Table Card
+      const dayRowsHtml = weekDays.map(day => {
+        const isToday = day.iso === todayIso;
+        const isPast = day.iso < todayIso;
+
+        const dayMeals = weekMeals.filter(m => {
+          const start = parseIsoDate(m.start_date);
+          if (!start) return false;
+          const endIso = formatIsoDate(addDays(start, Math.max(1, m.span_days) - 1));
+          return day.iso >= m.start_date && day.iso <= endIso;
+        });
+
+        const lunchMeals = dayMeals.filter(m => m.slot === 'Lunch' || m.slot === 'Lunch & Dinner');
+        const dinnerMeals = dayMeals.filter(m => m.slot === 'Dinner' || m.slot === 'Lunch & Dinner');
+
+        return `
+          <div class="grid grid-cols-[64px_1fr] transition-colors ${isToday ? 'bg-amber-50/35' : isPast ? 'bg-stone-50/40' : 'bg-white'
+          }">
+            <!-- Left Date Column (Strict Mon -> Sun Order) -->
+            <div class="p-3 border-r border-stone-100 flex flex-col justify-between">
+              <div>
+                <div class="font-mono text-[10px] font-semibold uppercase tracking-wider ${isToday ? 'text-olive' : 'text-stone-400'
+          }">${day.dayName}</div>
+                <div class="font-mono text-base font-semibold leading-tight mt-0.5 ${isToday ? 'text-ink' : 'text-stone-700'
+          }">${day.dayNum}</div>
+                <div class="font-mono text-[10px] text-stone-400">${day.monthShort}</div>
+              </div>
+              ${isToday ? `<span class="inline-block w-fit font-mono text-[9px] font-semibold uppercase tracking-wider bg-ink text-paper px-1.5 py-0.5 rounded mt-2">Today</span>` : ''}
+            </div>
+
+            <!-- Right Stacked Slots: Lunch above Dinner -->
+            <div class="p-2.5 space-y-1.5 min-w-0">
+              <!-- LUNCH LANE -->
+              ${lunchMeals.length
+            ? lunchMeals.map(m => renderMealEntryPill(m, day.iso, 'Lunch')).join('')
+            : `<button type="button" onclick="quickFillSlot('${day.iso}', 'Lunch')"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg border border-dashed border-stone-200/80 text-[11px] font-mono text-stone-400 hover:text-amber-800 hover:border-amber-300 transition">
+                    + Lunch
+                  </button>`
+          }
+
+              <!-- DINNER LANE -->
+              ${dinnerMeals.length
+            ? dinnerMeals.map(m => renderMealEntryPill(m, day.iso, 'Dinner')).join('')
+            : `<button type="button" onclick="quickFillSlot('${day.iso}', 'Dinner')"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg border border-dashed border-stone-200/80 text-[11px] font-mono text-stone-400 hover:text-olive hover:border-emerald-300 transition">
+                    + Dinner
+                  </button>`
+          }
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        ${headerBar}
+        <div class="bg-white rounded-2xl border border-stone-200/90 divide-y divide-stone-200/80 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          ${dayRowsHtml}
+        </div>
+        <p class="text-center font-mono text-[10px] text-stone-400">Tap any meal to edit slot, dates, or duration</p>
+      `;
+    }
+
+    function renderMealLogView() {
+      const container = document.getElementById('meals-view');
+      const stats = getDishStats().filter(s => s.cookCount > 0);
+      const totalCooks = state.meals.length;
+      const uniqueDishes = stats.length;
+
+      const sortedHistory = [...state.meals].sort((a, b) => b.start_date.localeCompare(a.start_date));
+
+      container.innerHTML = `
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white border border-stone-200/85 rounded-2xl p-3">
+            <div class="font-mono text-[10px] uppercase tracking-wider text-stone-400">Logged</div>
+            <div class="font-mono text-lg font-semibold text-ink mt-0.5">${totalCooks}</div>
+          </div>
+          <div class="bg-white border border-stone-200/85 rounded-2xl p-3">
+            <div class="font-mono text-[10px] uppercase tracking-wider text-stone-400">Dishes</div>
+            <div class="font-mono text-lg font-semibold text-ink mt-0.5">${uniqueDishes}</div>
+          </div>
+          <div class="bg-white border border-stone-200/85 rounded-2xl p-3">
+            <div class="font-mono text-[10px] uppercase tracking-wider text-stone-400">Top Dish</div>
+            <div class="text-xs font-semibold text-olive truncate mt-1.5">${stats[0] ? escapeHtml(stats[0].name) : '—'}</div>
+          </div>
+        </div>
+
+        ${stats.length ? `
+          <section class="space-y-2">
+            <h2 class="text-xs font-semibold uppercase tracking-[0.08em] text-stone-600 px-1">By Frequency</h2>
+            <div class="bg-white rounded-2xl border border-stone-200/85 divide-y divide-stone-100 overflow-hidden">
+              ${stats.map(s => `
+                <div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                  <div class="min-w-0">
+                    <div class="text-sm font-medium text-ink truncate">${escapeHtml(s.name)}</div>
+                    <div class="font-mono text-[11px] text-stone-400">Last: ${formatShortDate(s.lastDate)} · ${formatRelativeDaysAgo(s.lastDate)}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-mono text-xs font-medium bg-sand px-2 py-0.5 rounded-md text-ink">${s.cookCount}×</span>
+                    <button type="button" onclick="quickReplanDish('${s.name.replace(/'/g, "\\'")}')"
+                      class="text-[11px] font-medium text-olive bg-sand/70 hover:bg-sand border border-stone-200/80 px-2.5 py-1 rounded-full">
+                      + Plan
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        ` : ''}
+
+        <section class="space-y-2">
+          <h2 class="text-xs font-semibold uppercase tracking-[0.08em] text-stone-600 px-1">Chronological History</h2>
+          ${sortedHistory.length ? `
+            <div class="bg-white rounded-2xl border border-stone-200/85 divide-y divide-stone-100 overflow-hidden">
+              ${sortedHistory.map(m => {
+        const mealKey = m.tempId || m.rowIndex;
+        return `
+                  <div onclick="openEditMealModal('${mealKey}')" class="cursor-pointer flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-sand/40">
+                    <div class="min-w-0">
+                      <div class="text-sm font-medium text-ink truncate">${escapeHtml(m.meal_name)}</div>
+                      <div class="font-mono text-[11px] text-stone-400">${formatDateSpan(m.start_date, m.span_days)} · ${escapeHtml(m.slot)}</div>
+                    </div>
+                    <span class="font-mono text-[11px] text-stone-400 shrink-0">${m.span_days}d</span>
+                  </div>
+                `;
+      }).join('')}
+            </div>
+          ` : `<p class="text-xs text-stone-400 text-center py-8">No meals recorded yet.</p>`}
+        </section>
+      `;
+    }
+
+    function quickReplanDish(dishName) {
+      state.mealsSubView = 'WEEK';
+      state.weekOffset = 0;
+      populateMealDateSelect();
+      updateHeaderControls();
+      renderMeals();
+      const input = document.getElementById('meal-name');
+      input.value = dishName;
+      input.focus();
+    }
+
+    // --- EDIT MEAL MODAL ---
+
+    function openEditMealModal(idOrRow) {
+      const meal = state.meals.find(m => String(m.rowIndex) === String(idOrRow) || m.tempId === String(idOrRow));
+      if (!meal) return;
+
+      editingMealKey = idOrRow;
+      document.getElementById('edit-meal-name').value = meal.meal_name;
+      document.getElementById('edit-meal-slot').value = meal.slot || 'Dinner';
+      document.getElementById('edit-meal-date').value = meal.start_date;
+      document.getElementById('edit-meal-span').value = String(meal.span_days || 1);
+      document.getElementById('edit-meal-notes').value = meal.recipe_url || meal.notes || '';
+
+      document.getElementById('edit-meal-modal').classList.remove('hidden');
+    }
+
+    function closeEditMealModal() {
+      document.getElementById('edit-meal-modal').classList.add('hidden');
+      editingMealKey = null;
+    }
+
+    function openIngredientsFromEditMeal() {
+      const meal = state.meals.find(m => String(m.rowIndex) === String(editingMealKey) || m.tempId === String(editingMealKey));
+      closeEditMealModal();
+      if (meal) {
+        openIngModal(meal.meal_name);
+      }
+    }
+
+    async function saveMealEdit(e) {
+      e.preventDefault();
+      const meal = state.meals.find(m => String(m.rowIndex) === String(editingMealKey) || m.tempId === String(editingMealKey));
+      if (!meal) {
+        closeEditMealModal();
+        return;
+      }
+
+      const newName = document.getElementById('edit-meal-name').value.trim();
+      const newSlot = document.getElementById('edit-meal-slot').value;
+      const newDate = document.getElementById('edit-meal-date').value;
+      const newSpan = Number(document.getElementById('edit-meal-span').value) || 1;
+      const rawNote = document.getElementById('edit-meal-notes').value.trim();
+      const noteIsUrl = /^https?:\/\//i.test(rawNote);
+
+      if (!newName || !newDate) return;
+
+      meal.meal_name = newName;
+      meal.slot = newSlot;
+      meal.start_date = newDate;
+      meal.span_days = newSpan;
+      meal.recipe_url = noteIsUrl ? rawNote : '';
+      meal.notes = noteIsUrl ? '' : rawNote;
+
+      closeEditMealModal();
+      renderUI();
+
+      if (meal.rowIndex) {
+        setSyncing(1);
+        try {
+          await callBackend({
+            action: 'updateMeal',
+            payload: {
+              rowIndex: meal.rowIndex,
+              meal_name: meal.meal_name,
+              start_date: meal.start_date,
+              span_days: meal.span_days,
+              slot: meal.slot,
+              recipe_url: meal.recipe_url,
+              notes: meal.notes
+            }
+          });
+        } finally {
+          setSyncing(-1);
+        }
+      }
+    }
+
+    async function deleteEditedMeal() {
+      const meal = state.meals.find(m => String(m.rowIndex) === String(editingMealKey) || m.tempId === String(editingMealKey));
+      closeEditMealModal();
+      if (!meal) return;
+
+      state.meals = state.meals.filter(m => m !== meal);
+      renderUI();
+
+      if (meal.rowIndex) {
+        setSyncing(1);
+        try {
+          const freshMeals = await callBackend({ action: 'deleteMeal', rowIndex: meal.rowIndex });
+          state.meals = freshMeals;
+          renderUI();
+        } finally {
+          setSyncing(-1);
+        }
+      }
+    }
+
+    async function handleAddMeal(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('meal-name');
+      const notesInput = document.getElementById('meal-notes');
+      const cleanName = nameInput.value.trim();
+      if (!cleanName) return;
+
+      const rawNote = notesInput.value.trim();
+      const noteIsUrl = /^https?:\/\//i.test(rawNote);
+      const selectedDate = document.getElementById('meal-start-date').value || getTodayIso();
+
+      const payload = {
+        meal_name: cleanName,
+        start_date: selectedDate,
+        span_days: Number(document.getElementById('meal-span').value) || 1,
+        slot: document.getElementById('meal-slot').value,
+        recipe_url: noteIsUrl ? rawNote : '',
+        notes: noteIsUrl ? '' : rawNote
+      };
+
+      nameInput.value = '';
+      notesInput.value = '';
+      showSavedMealChips('');
+
+      const tempMeal = { ...payload, tempId: 'tmp-meal-' + Date.now(), rowIndex: null };
+      state.meals.push(tempMeal);
+      state.mealsSubView = 'WEEK';
+      renderUI();
+
+      const hasSavedIngs = state.mealIngredients.some(
+        mi => mi.meal_name.toLowerCase() === cleanName.toLowerCase()
+      );
+      if (!hasSavedIngs) {
+        openIngModal(cleanName);
+      }
+
+      setSyncing(1);
+      try {
+        const saved = await callBackend({ action: 'addMeal', payload });
+        const idx = state.meals.indexOf(tempMeal);
+        if (idx > -1) state.meals[idx] = saved;
+        renderUI();
+      } finally {
+        setSyncing(-1);
+      }
+    }
+
+    // --- INGREDIENT CHECKLIST MODAL ---
+
+    function openIngModal(mealName) {
+      activeModalMealName = mealName;
+      document.getElementById('ing-modal-title').textContent = mealName;
+      const defaultStore = state.stores[0] || 'ALDI';
+
+      const localMatches = state.mealIngredients.filter(
+        mi => mi.meal_name.toLowerCase() === mealName.toLowerCase()
+      );
+
+      modalDraftIngredients = localMatches.map(m => ({
+        checked: true,
+        name: m.ingredient,
+        qty: m.qty || '1',
+        store: state.stores.includes(m.default_store) ? m.default_store : defaultStore
+      }));
+
+      const extraStoreSelect = document.getElementById('modal-extra-store');
+      const allSorted = [...state.stores].sort((a, b) => a.localeCompare(b));
+      extraStoreSelect.innerHTML = allSorted.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+      renderModalIngredients();
+      document.getElementById('ing-modal').classList.remove('hidden');
+      if (!modalDraftIngredients.length) {
+        document.getElementById('modal-extra-name').focus();
+      }
+    }
+
+    function closeIngModal() {
+      document.getElementById('ing-modal').classList.add('hidden');
+    }
+
+    function handleModalExtraInput(val) {
+      const query = val.trim().toLowerCase();
+      if (!query) return;
+      const match = state.history.find(h => h.name.toLowerCase() === query);
+      if (match && state.stores.includes(match.store)) {
+        document.getElementById('modal-extra-store').value = match.store;
+      }
+    }
+
+    function renderModalIngredients() {
+      const container = document.getElementById('ing-modal-list');
+      const allSorted = [...state.stores].sort((a, b) => a.localeCompare(b));
+
+      if (!modalDraftIngredients.length) {
+        container.innerHTML = `<p class="text-xs text-stone-400 text-center py-8">Add ingredients below — they’ll be saved to this dish for future weeks.</p>`;
+        return;
+      }
+
+      container.innerHTML = modalDraftIngredients.map((item, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-stone-200/80">
+          <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
+            <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="modalDraftIngredients[${idx}].checked = this.checked"
+              class="w-4 h-4 accent-olive rounded shrink-0">
+            <span class="text-sm font-medium truncate text-ink">${escapeHtml(item.name)}</span>
+          </label>
+          <input type="number" inputmode="decimal" value="${escapeHtml(item.qty)}" onchange="modalDraftIngredients[${idx}].qty = this.value"
+            class="w-12 font-mono bg-sand/70 border border-stone-200 rounded-lg px-1.5 py-1 text-xs text-center">
+          <select onchange="modalDraftIngredients[${idx}].store = this.value"
+            class="text-xs font-medium bg-sand/70 border border-stone-200 rounded-lg px-2 py-1">
+            ${allSorted.map(s => `<option value="${escapeHtml(s)}" ${s === item.store ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+    }
+
+    function addExtraModalIng() {
+      const nameInput = document.getElementById('modal-extra-name');
+      const qtyInput = document.getElementById('modal-extra-qty');
+      const storeSelect = document.getElementById('modal-extra-store');
+      const name = nameInput.value.trim();
+      if (!name) return;
+
+      modalDraftIngredients.push({
+        checked: true,
+        name,
+        qty: qtyInput.value.trim() || '1',
+        store: storeSelect.value
+      });
+
+      nameInput.value = '';
+      qtyInput.value = '1';
+      nameInput.focus();
+      renderModalIngredients();
+    }
+
+    async function confirmPushIngredients() {
+      const mealName = activeModalMealName;
+      const draftSnapshot = [...modalDraftIngredients];
+      const selected = draftSnapshot.filter(i => i.checked);
+      closeIngModal();
+      if (!draftSnapshot.length) return;
+
+      if (selected.length) {
+        switchMode('LIST');
+      }
+
+      setSyncing(1);
+      try {
+        const res = await callBackend({
+          action: 'pushMealIngredients',
+          mealName: mealName,
+          items: draftSnapshot
+        });
+        state.items = res.items || state.items;
+        state.mealIngredients = res.mealIngredients || state.mealIngredients;
+        renderUI();
+      } finally {
+        setSyncing(-1);
+      }
+    }
+
+    // --- EXISTING SHOPPING LIST HANDLERS ---
+
+    async function handleAdd(e) {
+      e.preventDefault();
+      const storeVal = document.getElementById('item-store').value;
+      if (storeVal === '__NEW__') {
+        toggleNewShopBar(true);
+        return;
+      }
+
+      const nameInput = document.getElementById('item-name');
+      const qtyInput = document.getElementById('item-qty');
+      const cleanName = nameInput.value.trim();
+      if (!cleanName) return;
+
+      const qtyVal = qtyInput.value.trim() || '1';
+      const tempId = 'tmp-' + Date.now();
+
+      document.getElementById('autocomplete-bar').classList.add('hidden');
+      nameInput.value = '';
+      qtyInput.value = '1';
+      nameInput.focus();
+
+      const histIdx = state.history.findIndex(h => h.name.toLowerCase() === cleanName.toLowerCase());
+      if (histIdx > -1) {
+        state.history[histIdx].store = storeVal;
+      } else {
+        state.history.push({ name: cleanName, store: storeVal, qty: qtyVal });
+      }
+
+      const existingIdx = state.items.findIndex(i => i.name.toLowerCase() === cleanName.toLowerCase());
+      if (existingIdx > -1) {
+        state.items[existingIdx].store = storeVal;
+        state.items[existingIdx].qty = qtyVal;
+        state.items[existingIdx].in_cart = false;
+      } else {
+        state.items.push({
+          tempId,
+          rowIndex: null,
+          name: cleanName,
+          store: storeVal,
+          qty: qtyVal,
+          in_cart: false,
+          notes: ''
+        });
+      }
+      renderUI();
+
+      setSyncing(1);
+      try {
+        const savedItem = await callBackend({
+          action: 'addItem',
+          payload: { name: cleanName, qty: qtyVal, store: storeVal }
+        });
+        const idx = state.items.findIndex(i => i.tempId === tempId || i.name.toLowerCase() === savedItem.name.toLowerCase());
+        if (idx > -1) {
+          state.items[idx] = savedItem;
+          renderUI();
+        }
+      } finally {
+        setSyncing(-1);
+      }
+    }
+
+    async function toggleItem(idOrRow, newStatus) {
+      const item = state.items.find(i => String(i.rowIndex) === String(idOrRow) || i.tempId === String(idOrRow));
+      if (!item) return;
+      item.in_cart = newStatus;
+      renderUI();
+
+      if (item.rowIndex) {
+        setSyncing(1);
+        try {
+          await callBackend({ action: 'toggleInCart', rowIndex: item.rowIndex, status: newStatus });
+        } finally {
+          setSyncing(-1);
+        }
+      }
+    }
+
+    async function finishShop() {
+      state.items = state.items.filter(i =>
+        !(i.in_cart && (state.activeStore === 'ALL' || i.store === state.activeStore))
+      );
+      const clearedStore = state.activeStore;
+      renderUI();
+
+      setSyncing(1);
+      try {
+        await callBackend({ action: 'clearCheckedItems', storeFilter: clearedStore });
+      } finally {
+        setSyncing(-1);
+      }
+    }
+
+    renderStoreSelects();
+    populateMealDateSelect();
+    renderUI();
+    loadData();
+  </script>
+</body>
+
+</html>
